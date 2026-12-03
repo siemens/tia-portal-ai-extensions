@@ -109,17 +109,12 @@ not a claim that both forms exist on every drive.
 1. Use a read-capable API or collection, such as `ReadParameters`; absence from
    a writable-parameter collection alone does not establish that the parameter
    cannot be read.
-2. Retry name-based lookup with the `r` identifier. Some native backends normalize
-   both prefixes to the same numeric lookup; do not describe that retry as an
-   independent lookup if the backend does not distinguish them.
-3. If native access is unavailable and a trusted ParameterProvider is already
-   configured, check its read/advanced-parameter lookup with the `r` identifier.
-   The provider may expose read access unavailable through the native lookup,
-   but success is not guaranteed. Do not silently install, enable, or reconfigure
-   a provider.
-4. Report the identifier, backend, lookup result, and readable value separately
-   from writability. If the provider was unavailable or not queried, say so;
-   native lookup failure alone is not proof of absence from the drive.
+2. Retry name-based lookup with the `r` identifier. Some Openness lookups
+   normalize both prefixes to the same numeric lookup; do not treat that retry
+   as an independent lookup if the API does not distinguish them.
+3. Report the identifier, lookup result, and readable value separately from
+   writability; lookup failure alone does not establish that a parameter is
+   writable or absent from the drive.
 
 **A successful `r` lookup does not resolve a failed write to the `p` identifier.**
 Do not substitute the read-only result as a writable parameter, attempt a write
@@ -151,7 +146,7 @@ parameters.Find("p9603").Bits
 | `Parameters.Find(index, subindex)` | Locate BiCo parameter by numeric address |
 | `Parameters[index]` | Direct index access to a parameter |
 | `Parameters.Find("r945[2]")` | Find parameter by string name |
-| Missing `p` identifier -> read lookup of the corresponding `r` identifier | Applies to all parameter numbers/subindices; optionally use a configured ParameterProvider; does not establish writability |
+| Missing `p` identifier -> read lookup of the corresponding `r` identifier | Applies to all parameter numbers/subindices; does not establish writability |
 | `Parameter.Bits.Single(x => x.Name == "p9603.1").Value` | Access and set individual parameter bits |
 | `Parameter.Value = bit` | Assign a BiCo wiring connection |
 
