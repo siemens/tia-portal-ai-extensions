@@ -122,15 +122,19 @@ empirical findings or operations that still require live verification.
 | --- | --- |
 | [`session-and-project`](skills/session-and-project/SKILL.md) | TIA Portal session lifecycle and project open, save, archive, and close operations |
 | [`engineering-objects`](skills/engineering-objects/SKILL.md) | Exclusive access, transactions, services, attributes, object navigation, and identity |
+| [`vci-and-multiuser`](skills/vci-and-multiuser/SKILL.md) | Version Control Interface (VCI) workspaces, mappings, and Multiuser `LocalSession` workflows |
 
 ### STEP 7
 
 | Skill | Description |
 | --- | --- |
 | [`tags-and-tagtables`](skills/tags-and-tagtables/SKILL.md) | PLC tag and tag-table operations, XML import/export, and user constants |
+| [`watch-and-force-tables`](skills/watch-and-force-tables/SKILL.md) | PLC watch-table creation/XML round-trip and force-table find/export/import |
 | [`blocks`](skills/blocks/SKILL.md) | Program and data blocks, import/export, compilation, protection, and cross-references |
 | [`devices-and-hardware`](skills/devices-and-hardware/SKILL.md) | Device creation, CPU discovery, software containers, networks, and transfer areas |
+| [`cax-and-aml`](skills/cax-and-aml/SKILL.md) | CAx / AutomationML (`.aml`) project and device export/import via `CaxProvider` |
 | [`online-and-download`](skills/online-and-download/SKILL.md) | Online connections and software download |
+| [`opcua-and-prodiag`](skills/opcua-and-prodiag/SKILL.md) | OPC UA server interfaces (`OpcUaProvider`) and ProDiag XLSX supervisions (`SupervisionProvider`) |
 | [`security`](skills/security/SKILL.md) | UMAC roles, users, device-function rights, and PLC protection |
 | [`libraries-and-alarms`](skills/libraries-and-alarms/SKILL.md) | Global libraries, master copies, alarm text lists, Safety administration, and units |
 | [`technology-objects`](skills/technology-objects/SKILL.md) | Technology-object creation, discovery, and parameterization |
@@ -160,6 +164,12 @@ empirical findings or operations that still require live verification.
 | Skill | Description |
 | --- | --- |
 | [`drive-control-charts`](skills/drive-control-charts/SKILL.md) | DCC chart import/export, blocks, pins, and parameter interconnection |
+
+### WinCC Unified
+
+| Skill | Description |
+| --- | --- |
+| [`wincc-unified-hmi`](skills/wincc-unified-hmi/SKILL.md) | WinCC Unified `HmiSoftware` screens, HMI tags, connections, alarms, and tag export/import |
 
 ### Add-in development
 

@@ -23,7 +23,8 @@ This skill answers **discovery/meta questions** about the TIA Portal Openness pl
 |---|---|
 | `openness-overview` | Discovering which Openness skills exist and routing a concrete task to the appropriate specialist skill |
 | `openness-base` | Always alongside any other Openness skill — SDK DLL discovery via registry, `.csproj` setup, `TypeIdentifier` requirements, core prerequisites |
-| `session-and-project` | Starting/attaching TIA Portal sessions, opening/saving/archiving/closing projects, retrieving from `.zap` |
+| `session-and-project` | Starting/attaching TIA Portal sessions, opening/saving/archiving/closing projects, retrieving from `.zap`, project text export/import |
+| `vci-and-multiuser` | Version Control Interface (VCI) workspaces, mapped objects/status/sync, and Multiuser `LocalSession` save/commit |
 | `engineering-objects` | Exclusive access, transactions, attribute read/write, `GetService<T>` patterns, hardware catalog search, object tree navigation, `CustomIdentityProvider` |
 | `object-tree-walking` | Schema-free tree traversal via `GetServiceInfos`/`GetService`/`GetAttributeInfos`/`GetAttribute`, matching by Name+TypeIdentifier, cycle prevention, COM proxy dedup |
 | `performance-and-caching` | App feels slow, deep object chains in loops, deciding whether/what to cache, batch attribute reads/writes |
@@ -39,6 +40,7 @@ This skill answers **discovery/meta questions** about the TIA Portal Openness pl
 | Skill | Use when |
 |---|---|
 | `devices-and-hardware` | Creating devices, finding CPUs, PROFINET subnets, I/O systems, and network interfaces |
+| `cax-and-aml` | Exporting/importing project or device hardware as AutomationML (`.aml`) via `CaxProvider` |
 | `hardware-and-modules` | Plugging hardware, changing module types, hardware catalog search, motor/encoder projecting, master copies (drives) |
 | `networks-and-drivecliq` | Connecting/disconnecting DriveCliq ports, PROFINET interfaces, discovering I/O system topology |
 | `online-and-download` | Connecting to CPUs via `OnlineProvider`, downloading PLC software, connection modes, passwords |
@@ -50,6 +52,8 @@ This skill answers **discovery/meta questions** about the TIA Portal Openness pl
 | `blocks` | Importing/compiling/exporting/protecting PLC blocks, InstanceDB/GlobalDB interface members, cross-references |
 | `software-hierarchy` | Orienting within `PlcSoftware` root and SW-Unit group scopes, and routing imports to the correct specialist API |
 | `tags-and-tagtables` | Creating/renaming PLC tags, exporting/importing tag tables as XML |
+| `watch-and-force-tables` | Navigating `WatchAndForceTableGroup`, creating/exporting/importing watch tables, finding/exporting/importing force tables |
+| `opcua-and-prodiag` | Navigating `OpcUaProvider` server interfaces and exporting/importing ProDiag supervisions via `SupervisionProvider` XLSX |
 | `plc-data-types` | UDT/`PlcType` navigation and search, UDT XML export structure, member attribute formats |
 | `sw-units` | SW-Unit isolated group hierarchies, PLC-wide search across root and SW-Units, element creation inside SW-Units |
 | `simatic-sd` | SIMATIC SD block document format (.s7dcl/.s7res), export/import, network insertion, LAD/FBD/SCL detection |
@@ -68,6 +72,12 @@ This skill answers **discovery/meta questions** about the TIA Portal Openness pl
 | `telegrams` | Main/safety telegram configuration, changing telegram numbers, resizing telegram I/O, PROFIsafe telegrams |
 | `safety-commissioning` | PROFIsafe functions (STO/SImO), safety checksums, safety axis type, acceptance tests |
 | `drive-control-charts` | Creating/importing/exporting DCC charts, blocks, pins, parameters, graphical drive functions |
+
+### HMI (WinCC Unified)
+
+| Skill | Use when |
+|---|---|
+| `wincc-unified-hmi` | Accessing `HmiSoftware` on WinCC Unified devices, managing screens, HMI tags, connections, alarms, and tag export/import |
 
 ## Notes
 

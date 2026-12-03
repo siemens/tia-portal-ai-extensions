@@ -101,7 +101,9 @@ node.SetAttribute("PnDeviceName", "name");
 - `NetworkInterface` — service for PROFINET network configuration
 - `NetworkInterface.Nodes` — collection of network nodes (IP configurations)
 - `Node.SetAttribute("Address", ip)` — sets the IP address
-- `Node.SetAttribute("PnDeviceName", name)` — sets the PROFINET device name
+- `Node.SetAttribute("PnDeviceName", name)` — sets the PROFINET device name (read-only while `PnDeviceNameAutoGeneration` is `true`; always set `PnDeviceNameAutoGeneration` to `false` first)
+
+**Subnet name length (verified V21):** `CreateAndConnectToSubnet(name)` / `Subnets.Create(...)` accept names longer than 24 characters, but renaming an existing subnet via `subnet.SetAttribute("Name", newName)` throws if `newName` exceeds 24 characters. Keep generated subnet names at 24 characters or fewer if they may be renamed later.
 
 ### 🛑 Subnet / IO-system names must be unique per PLC-drive pair — never hardcode a literal name
 
