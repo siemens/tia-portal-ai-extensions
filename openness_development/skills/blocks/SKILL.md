@@ -273,6 +273,14 @@ var crossRefs = crossRefService.GetCrossReferences(CrossReferenceFilter.AllObjec
 - `CrossReferenceFilter.AllObjects` — filter to include all object types
 - `CrossReference.Sources` — collection of referencing objects
 
+### Verified V21 Block & DataBlock Nuances
+
+- **`Interface` composition:** `DataBlock` (`GlobalDB`, `InstanceDB`) exposes an `Interface` composition; `CodeBlock` (`OB`, `FB`, `FC`) does not.
+- **Inconsistent block export:** SimaticML `PlcBlock.Export(...)` refuses inconsistent blocks (`IsConsistent == false`). Compile the block first, or use `ExportAsDocuments` (see [`simatic-sd`](../simatic-sd/SKILL.md)) when exporting an uncompiled block.
+- **`OB.PriorityNumber`:** Writable via `ob.SetAttribute("PriorityNumber", ...)` in V21.
+- **GlobalDB SimaticML layout:** V21 SimaticML exports (`Interface/v5`) emit `<Namespace />` as a child element of `<AttributeList>`.
+- **Online vs. offline DB value services:** On an offline `DataBlock`, `InterfaceSnapshot` is advertised while `ValueService` is only available when online.
+
 ## Quick Reference
 
 | Method/Pattern | Purpose |

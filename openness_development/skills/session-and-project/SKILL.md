@@ -313,6 +313,31 @@ project.Archive(new DirectoryInfo(Path.GetTempPath()), "dummy.zap21",
 
 ---
 
+### Export and Import Project Texts (.xlsx)
+
+**Description:** Exports or imports multilingual project texts as an Excel (`.xlsx`) workbook. Both methods forbid running inside an active `Transaction`.
+
+**Example:**
+```csharp
+using System.Globalization;
+
+project.ExportProjectTexts(
+    new FileInfo(@"C:\Temp\ProjectTexts.xlsx"),
+    new CultureInfo("en-US"),
+    new CultureInfo("de-DE"));
+
+ProjectTextResult result = project.ImportProjectTexts(
+    new FileInfo(@"C:\Temp\ProjectTexts.xlsx"),
+    updateSourceLanguage: false);
+```
+
+**Key Types and Methods:**
+- `Project.ExportProjectTexts(FileInfo, CultureInfo, CultureInfo)` — exports texts for a source/target language pair
+- `Project.ImportProjectTexts(FileInfo, bool)` — imports translated texts and returns `ProjectTextResult`
+- **V21 Graphics access:** `Project.Graphics` is replaced in V21 by `project.GetService<GraphicsProvider>()` (`Siemens.Engineering.Hmi.Globalization.GraphicsProvider`).
+
+---
+
 ### Close Project
 
 **Description:** Closes the project, releasing it from the TIA Portal session.

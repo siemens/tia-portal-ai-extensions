@@ -97,6 +97,30 @@ var parameterViaStringAccess = parameters.Find("r945[2]");
 - `Parameters.Find(name)` — locate parameter by SINAMICS naming convention
 - Read parameters use `"r"` prefix; write parameters use `"p"` prefix
 
+### Read Fallback When a `p` Identifier Is Missing
+
+This fallback applies to **all `p` drive-parameter identifiers**, not only `p9`.
+When a `p` identifier cannot be found, also try the corresponding `r` identifier
+for **read access**, preserving the parameter number and any subindex:
+`p<number>` -> `r<number>`, or `p<number>[<index>]` ->
+`r<number>[<index>]`. For example, `p9[0]` -> `r9[0]`. This is a lookup sequence,
+not a claim that both forms exist on every drive.
+
+1. Use a read-capable API or collection, such as `ReadParameters`; absence from
+   a writable-parameter collection alone does not establish that the parameter
+   cannot be read.
+2. Retry name-based lookup with the `r` identifier. Some Openness lookups
+   normalize both prefixes to the same numeric lookup; do not treat that retry
+   as an independent lookup if the API does not distinguish them.
+3. Report the identifier, lookup result, and readable value separately from
+   writability; lookup failure alone does not establish that a parameter is
+   writable or absent from the drive.
+
+**A successful `r` lookup does not resolve a failed write to the `p` identifier.**
+Do not substitute the read-only result as a writable parameter, attempt a write
+through it, or report the requested setting as applied. Preserve the unavailable
+or failed-write diagnostic until a supported writable route is verified.
+
 ### Parameter Bit Access by Name
 
 **Description:** Access a specific bit of a parameter via the `.Bits` collection and filter by the fully qualified bit name (e.g., `"p9603.1"`). Setting bit values enables individual features like safety functions.
@@ -122,6 +146,7 @@ parameters.Find("p9603").Bits
 | `Parameters.Find(index, subindex)` | Locate BiCo parameter by numeric address |
 | `Parameters[index]` | Direct index access to a parameter |
 | `Parameters.Find("r945[2]")` | Find parameter by string name |
+| Missing `p` identifier -> read lookup of the corresponding `r` identifier | Applies to all parameter numbers/subindices; does not establish writability |
 | `Parameter.Bits.Single(x => x.Name == "p9603.1").Value` | Access and set individual parameter bits |
 | `Parameter.Value = bit` | Assign a BiCo wiring connection |
 
@@ -135,6 +160,7 @@ parameters.Find("p9603").Bits
 ## Exception Handling
 
 - `Parameters.Find(string)` returns `null` if the parameter name does not exist. Always check for null before accessing properties.
+- For a missing `p` identifier, follow the read-only `r` fallback above before concluding that no read access exists.
 - `Parameters[index]` throws `IndexOutOfRangeException` for invalid parameter numbers.
 - `Parameter.Bits.Single()` throws `InvalidOperationException` if the bit name is not found. Use `FirstOrDefault()` with null checks for robust code.
 - Writing to read-only parameters (e.g., `"r..."` prefix) throws `EngineeringException`. Only `"p..."` parameters are writable.

@@ -377,6 +377,10 @@ dfi.Commissioning.SetSimoGearMlfb("2KJ8001-2EA10-3FG1-D0X");
 **Key Types and Methods:**
 - `Commissioning.SetSimoGearMlfb(mlfb)` — sets the SimoGear material number
 
+### I/O Address Length Is Reported in Bits
+
+When reading `Address` objects on plugged I/O module `DeviceItem` instances (for example a 16-channel digital input module), `Address.Length` is reported in **bits**, not bytes (a 16-channel DI reports `Length == 16`, `StartAddress == 0`). Convert to bytes (`(length + 7) / 8`) when computing byte ranges or checking address overlap.
+
 ## Quick Reference
 
 | Method/Pattern | Purpose |

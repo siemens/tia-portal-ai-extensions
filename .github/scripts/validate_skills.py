@@ -36,6 +36,7 @@ ALLOWED_SKILL_FIELDS = frozenset(
 EXPECTED_SKILLS = frozenset(
     {
         "blocks",
+        "cax-and-aml",
         "change-detection",
         "crash-diagnosis",
         "devices-and-hardware",
@@ -49,6 +50,7 @@ EXPECTED_SKILLS = frozenset(
         "networks-and-drivecliq",
         "object-tree-walking",
         "online-and-download",
+        "opcua-and-prodiag",
         "openness-base",
         "openness-overview",
         "openness-testing",
@@ -67,6 +69,9 @@ EXPECTED_SKILLS = frozenset(
         "telegrams",
         "threading-and-concurrency",
         "tia-addin-scaffold",
+        "vci-and-multiuser",
+        "watch-and-force-tables",
+        "wincc-unified-hmi",
     }
 )
 EXPECTED_PLUGIN_IDENTITIES = {

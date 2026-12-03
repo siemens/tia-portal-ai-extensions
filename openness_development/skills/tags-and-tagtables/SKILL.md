@@ -151,3 +151,4 @@ User constants are referenced in array bounds and PLC code as `"CONST_NAME"` (wi
 
 - `EngineeringException` may be thrown when exporting/importing tag tables if the file path is invalid or the XML is malformed
 - Null checks should be performed after `Find()` calls since they return `null` when the tag is not found
+- **Verified V21 mutability & length:** `PlcTag.Name` and `PlcBlockUserGroup.Name` are `ReadWrite` in TIA Portal V21, and PLC tag names are not limited to 24 characters (names over 24 characters succeed in `Tags.Create(...)`).
