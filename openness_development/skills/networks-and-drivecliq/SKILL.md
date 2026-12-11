@@ -107,7 +107,11 @@ node.SetAttribute("PnDeviceName", "name");
 
 ### 🛑 Subnet / IO-system names must be unique per PLC-drive pair — never hardcode a literal name
 
-**Description:** `CreateAndConnectToSubnet(name)`/`CreateIoSystem(name)` silently succeed if a subnet/IO-system with that name **already exists elsewhere in the project** — the call does not throw, and the returned `Subnet`/`IoSystem` looks valid. But reusing a fixed literal name (e.g. `"PROFINET_1"`) across multiple PLC/drive pairs wires the new devices onto an **existing, unrelated** PLC's subnet/IO system instead of creating a dedicated one. This produces no exception at connect time — it silently misroutes devices, and the failure only surfaces much later (e.g. a drive hardware-connection call fails with an opaque "Target not available" because the querying PLC was never actually the IO controller for that shared, reused IO system). This is one of the most expensive-to-diagnose classes of bug encountered with this API.
+**Description:** Neither `CreateAndConnectToSubnet(name)` nor `CreateIoSystem(name)` throws when the same name already exists in the project, but they behave differently (verified live, TIA V21):
+- `CreateAndConnectToSubnet(name)` **silently reuses and attaches to** the existing subnet with that name, wiring new devices onto an existing, unrelated PLC's subnet.
+- `CreateIoSystem(name)` on a second `IoController` (even on the same shared `Subnet`) **creates a second, independent `IoSystem`** with the exact same `Name` and `Number = 100` (no error, no auto-renaming, `IEngineeringObject.Equals == false`, compiles cleanly). Any downstream lookup by `subnet.IoSystems.FirstOrDefault(x => x.Name == name)` then becomes ambiguous and silently misroutes `IoConnector`s to the first controller's IO system.
+
+Both failure modes produce no exception at creation time and surface only much later (e.g. a drive hardware-connection call fails with an opaque "Target not available" because the querying PLC was never actually the IO controller for the connected IO system). This is one of the most expensive-to-diagnose classes of bug encountered with this API.
 
 **Rule:** derive subnet/IO-system names from the PLC/device identity, never from a literal constant, whenever a tool may run more than once or handle more than one PLC/drive pair:
 
@@ -235,10 +239,10 @@ Plug in the intended chain order. Read `ConnectedPorts` on every DRIVE-CLiQ port
 - **Node names:** CPU interface nodes are named after the interface (`X1`/`X2`); device interface nodes are named `IE1`.
 - **IO connectors:** a device PN interface exposes **two** `IoConnectors`. Index 1 is the shared-device/I-device connector, so use `IoConnectors[0]` for a normal IO-device assignment.
 - **IO-system numbers:** `IoSystem.Number` is ReadWrite and defaults to `100` on every controller. Set it explicitly when the specification defines a number.
-- **One controller per IO system:**
-  - An `IoSystem` can only be created through `IoController.CreateIoSystem(name)`, and `IoController.IoSystem` holds a single IO system.
-  - `IoSystem` exposes no controller collection, and the API has no call that attaches a second controller to an existing IO system.
-  - So if a source model lists the same IO-system name under two CPUs, it describes two IO systems, or one entry is wrong. Confirm which controller owns it.
+- **One controller per IO system (verified live, TIA V21):**
+  - An `IoSystem` is owned by its `IoController` (`IoSystem.Parent` is `IoController`), created via `IoController.CreateIoSystem(name)`, and `IoController.IoSystem` holds a single IO system.
+  - `Subnet.IoSystems` is an `IoSystemAssociation` (1 : 0..N): one shared Ethernet `Subnet` can carry multiple independent `IoSystem`s — even with identical `Name` (e.g. `"PROFINET IO-System"`) and identical `Number = 100`. Calling `CreateIoSystem("PROFINET IO-System")` on a second controller on the same subnet creates a second distinct `IoSystem` (`Equals == false`), compiles without warnings/errors, and supports Shared Devices (`IoConnectors[0]` / `[1]`) attached to both.
+  - `IoSystem` exposes no controller collection, and the API has no call that attaches a second controller to an existing IO system. Never key or look up `IoSystem`s solely by `(Subnet, Name)` or `(Subnet, Name, Number)` on multi-PLC subnets — resolve via the owning `IoController.IoSystem`.
 - **Project-level subnets:** besides `node.CreateAndConnectToSubnet(name)`, `project.Subnets.Create(typeIdentifier, name)` creates a subnet that nodes then join with `ConnectToSubnet`. There is no single-argument overload. Read the type identifier from an existing subnet's `TypeIdentifier` rather than guessing it.
 
 ## Quick Reference
@@ -268,5 +272,5 @@ Plug in the intended chain order. Read `ConnectedPorts` on every DRIVE-CLiQ port
 - `ConnectToPort()` fails if ports are incompatible or already connected. Check `ConnectedPorts` before connecting.
 - `DisconnectFromPort()` throws if the port is not currently connected. Verify with `ConnectedPorts.Any()` first.
 - `ConnectToSubnet()` / `ConnectToIoSystem()` throw if the link already exists — guard with `ConnectedSubnet == null` / a try-catch, same as `ConnectToPort`.
-- `CreateAndConnectToSubnet(name)` / `CreateIoSystem(name)` do **not** throw if a same-named subnet/IO-system already exists elsewhere in the project — they silently return/attach to the existing one. Always scope names to the PLC/device identity (see the naming warning above) rather than relying on an exception to catch collisions.
+- `CreateAndConnectToSubnet(name)` does **not** throw if a same-named subnet already exists — it silently returns/attaches to the existing subnet. `CreateIoSystem(name)` on another controller also does **not** throw — it creates a second, independent `IoSystem` with the same `Name` and `Number = 100`, making name-only lookups on `Subnet.IoSystems` ambiguous. Always scope names to the PLC/device identity (or resolve via `IoController.IoSystem`) rather than relying on an exception to catch collisions.
 - PROFINET `SetAttribute()` with an invalid IP address format throws `EngineeringException`. Validate the IP string before setting.

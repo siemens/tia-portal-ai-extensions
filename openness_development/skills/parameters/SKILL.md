@@ -9,7 +9,11 @@ metadata:
 
 ## Overview
 
-Drive parameters in SINAMICS drives are accessed through the `Parameters` collection on a `DriveObject`. Parameters can be retrieved by numeric index, by string name (e.g., `"r945[2]"`), or via `Find(index, subindex)` for BiCo wiring. Parameter bits provide granular control, enabling individual bit toggling for safety activation and feature flags.
+Drive parameters in SINAMICS drives are accessed through two collections on a `DriveObject`:
+- **`Parameters`** (`DriveParameterComposition`): all accessible and writable `DriveParameter` objects (plus BiCo connector sources assignable to `.Value`).
+- **`ReadParameters`** (`ReadDriveParameterComposition`): all readable `ReadDriveParameter` objects, including read-only `p`-parameters (e.g., configuration parameters not exposed as writable in `Parameters`) and `r`-parameters.
+
+Parameters can be retrieved by numeric index, by string name (e.g., `"r945[2]"`), or via `Find(index, subindex)` for BiCo wiring. Parameter bits provide granular control, enabling individual bit toggling for safety activation and feature flags.
 
 ## Required Namespaces
 
@@ -97,6 +101,17 @@ var parameterViaStringAccess = parameters.Find("r945[2]");
 - `Parameters.Find(name)` — locate parameter by SINAMICS naming convention
 - Read parameters use `"r"` prefix; write parameters use `"p"` prefix
 
+### `Parameters` vs. `ReadParameters`
+
+| Collection | Element Type | Contains | Writable? |
+|---|---|---|---|
+| `driveObject.Parameters` | `DriveParameter` | Accessible & writable parameters (and BiCo connector sources) | Yes (for writable `p`-parameters) |
+| `driveObject.ReadParameters` | `ReadDriveParameter` | All readable parameters (superset: includes read-only `p`-parameters and `r`-parameters) | No (read-only) |
+
+- Always query `Parameters` for writes and BiCo assignments (`ReadDriveParameter` cannot be written or assigned as a BiCo value).
+- When `Parameters.Find(...)` returns `null` during a write, check `ReadParameters.Find(...)` to distinguish **exists/readable but not writable via `Parameters`** (e.g., read-only configuration `p`-parameters) from **absent on this drive object**.
+- Because `ReadParameters` is typically larger than `Parameters` (e.g., ~7,000 vs. ~6,500 on S120; ~7,350 vs. ~6,090 on G220; ~4,450 vs. ~3,220 on S210), avoid enumerating it eagerly when only a few misses occur.
+
 ### Read Fallback When a `p` Identifier Is Missing
 
 This fallback applies to **all `p` drive-parameter identifiers**, not only `p9`.
@@ -138,14 +153,32 @@ parameters.Find("p9603").Bits
 - `Bit.Name` — fully qualified name in `"parameter.bit"` format
 - `Bit.Value` — set or read the bit value (0 or 1)
 
+### Lookup & IPC Performance (TIA Portal V21)
+
+Empirically verified on TIA Portal V21 Startdrive (`S120`, `G220`, `S210`):
+
+- **`Find(string)` and `Find(int, int)` are both O(N) linear scans** (~7–62 ms per call depending on parameter number, drive size, and hit/miss). `Find(int, int)` offers no asymptotic advantage over `Find(string)`.
+- **Hybrid threshold for bulk writes**: Enumerating `Parameters` via `foreach` into a `Dictionary<string, DriveParameter>` costs ~3.7–8.9 s once, after which lookups are O(1) (< 0.1 ms for 400 parameters). Use direct `Find(...)` below ~200 lookups so small/medium batches do not regress, and build the dictionary only at ≥ 200 lookups. Index `ReadParameters` only lazily after repeated misses when enough lookups remain.
+- **Read IPC properties once**: Cache `string name = parameter.Name;` inside `foreach` loops (reading `parameter.Name` twice doubles dictionary-build time) and cache `object currentValue = parameter.Value;` before comparing and inspecting `currentValue.GetType()` (~50% faster than reading `.Value` twice).
+- **Avoid unnecessary per-write `DriveObjectContainer` re-fetches**: Re-fetching `doDeviceItem.GetService<DriveObjectContainer>().DriveObjects.SingleOrDefault()` costs ~10 ms/call. Cached `DriveObject` / `DriveParameter` proxies stay valid across ordinary scalar parameter writes; however, there is **no exhaustive Openness list** of structural parameters that rebuild or invalidate the parameter set (examples include commissioning, activation, motor-calculation, telegram, and factory-reset parameters such as `p10`, `p105`, `p340`, `p922`, `p970`). Invalidate and re-fetch after known structural/mode/telegram/reset writes, and re-fetch as a fallback if a cached proxy throws a stale/disposed error on subsequent access.
+- **Choose the smallest readout scope & avoid double sweeps**: Use `Parameters` when only writable/configurable parameters are needed, or `ReadParameters` when all readable (`p*` and `r*`) parameters are needed. Do **not** enumerate `Parameters` on top of `ReadParameters` in full-read mode — the second sweep costs tens of seconds per project for almost no additional data.
+- **Deduplicate identical `DriveObject` proxies within a session**: Multiple sub-`DeviceItem`s under a drive station can expose `DriveObjectContainer` pointing to the same underlying `DriveObject` (`.Equals(...)` is `true` within the same session). Cache materialized parameters per `DriveObject` proxy and reuse them for secondary references (never poison the cache on fault, and never use `.Equals(...)` across separate TIA Portal processes).
+- **O(1) BiCo target resolution**: BiCo values are `InstanceRepresentation` references to another parameter (e.g., `r722.0`). Never call `IEngineeringObject.Parent` on them (its getter can crash TIA Portal). Instead:
+  1. Index enumerated parameter nodes in a `Dictionary<string, ...>` (`OrdinalIgnoreCase`) during the sweep so plain targets (`p1000`, `r52[0]`) resolve in O(1).
+  2. Short-circuit negative misses immediately when `ReadParameters` was already enumerated.
+  3. For dotted bit targets (`r722.0`), split into base name (`r722`) + bit suffix (`0`), look up the cached base parameter, and inspect its `.Bits` instead of scanning the full parameter list.
+  4. In writable-only mode, cache `ReadParameters.Find(baseName)` per `(driveObject, baseName)` (including negative misses) so repeated references to `r722.0`, `r722.1`, … hit memory.
+
 ## Quick Reference
 
 | Method/Pattern | Purpose |
 |---|---|
-| `Parameter.Value` (read) | Read the current value of a parameter |
-| `Parameters.Find(index, subindex)` | Locate BiCo parameter by numeric address |
+| `driveObject.Parameters` | Accessible & writable `DriveParameter`s (plus BiCo sources) |
+| `driveObject.ReadParameters` | All readable `ReadDriveParameter`s (superset; read-only) |
+| `Parameter.Value` (read) | Read the current value of a parameter (cache in a local variable) |
+| `Parameters.Find(index, subindex)` | Locate BiCo parameter by numeric address (O(N) linear scan) |
 | `Parameters[index]` | Direct index access to a parameter |
-| `Parameters.Find("r945[2]")` | Find parameter by string name |
+| `Parameters.Find("r945[2]")` | Find parameter by string name (O(N) linear scan) |
 | Missing `p` identifier -> read lookup of the corresponding `r` identifier | Applies to all parameter numbers/subindices; does not establish writability |
 | `Parameter.Bits.Single(x => x.Name == "p9603.1").Value` | Access and set individual parameter bits |
 | `Parameter.Value = bit` | Assign a BiCo wiring connection |
@@ -153,6 +186,7 @@ parameters.Find("p9603").Bits
 ## Related Files
 
 - [`drive-objects`](../drive-objects/SKILL.md) — obtaining the `DriveObject` whose `Parameters` collection you access
+- [`performance-and-caching`](../performance-and-caching/SKILL.md) — general Openness IPC batching and caching patterns
 - [`safety-commissioning`](../safety-commissioning/SKILL.md) — uses parameter bit writes (e.g., `p9603`, `p9604`) to activate safety functions
 - [`telegrams`](../telegrams/SKILL.md) — telegram configuration interacts with parameter-based addressing
 - [`hardware-and-modules`](../hardware-and-modules/SKILL.md) — hardware projection sets configuration entries that map to parameters
