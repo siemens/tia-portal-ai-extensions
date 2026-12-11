@@ -348,6 +348,8 @@ Network: SclNetwork
 - The `.s7res` file is NOT modified during network insertion — resource strings (network titles, comments) are not supported in the code-insertion flow.
 - For **SCL** language, auto-detection produces no result (no RUNG syntax). The language must be specified explicitly.
 - Mixed LAD/FBD within a single network is ambiguous — detection returns `null` and language must be specified explicitly.
+- **Verified V21 export behavior:** `ExportAsDocuments` works immediately on a newly created V21 project without manual preparation and succeeds even when `block.IsConsistent == false` (whereas SimaticML `Export()` refuses inconsistent blocks).
+- Keep the `.s7res` file in the same directory as the `.s7dcl` file using matching project culture keys and UTF-8 encoding when re-importing.
 
 ## Quick Reference
 

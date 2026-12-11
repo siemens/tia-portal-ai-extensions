@@ -281,6 +281,8 @@ Project = TiaPortalInstance.Projects.Retrieve(sourcePath, targetDir);
 - `ProjectCollection.Retrieve(FileInfo, DirectoryInfo)` — extracts and loads the archived project
 - `Project` — the loaded project instance
 
+**Path-length limit:** `Retrieve` / `RetrieveWithUpgrade` creates `<targetDir>\<projectName>` and fails if the resulting project folder path exceeds TIA Portal's **143-character** limit. Use a short temporary root directory when `<targetDir>\<projectName>` would exceed 143 characters, and avoid double-nesting `<projectName>\<projectName>`.
+
 ---
 
 ### Save Project
@@ -310,6 +312,31 @@ project.Archive(new DirectoryInfo(Path.GetTempPath()), "dummy.zap21",
 **Key Types and Methods:**
 - `Project.Archive(DirectoryInfo, string, ProjectArchivationMode)` — creates the archive
 - `ProjectArchivationMode.Compressed` — produces a smaller archive file
+
+---
+
+### Export and Import Project Texts (.xlsx)
+
+**Description:** Exports or imports multilingual project texts as an Excel (`.xlsx`) workbook. Both methods forbid running inside an active `Transaction`.
+
+**Example:**
+```csharp
+using System.Globalization;
+
+project.ExportProjectTexts(
+    new FileInfo(@"C:\Temp\ProjectTexts.xlsx"),
+    new CultureInfo("en-US"),
+    new CultureInfo("de-DE"));
+
+ProjectTextResult result = project.ImportProjectTexts(
+    new FileInfo(@"C:\Temp\ProjectTexts.xlsx"),
+    updateSourceLanguage: false);
+```
+
+**Key Types and Methods:**
+- `Project.ExportProjectTexts(FileInfo, CultureInfo, CultureInfo)` — exports texts for a source/target language pair
+- `Project.ImportProjectTexts(FileInfo, bool)` — imports translated texts and returns `ProjectTextResult`
+- **V21 Graphics access:** `Project.Graphics` is replaced in V21 by `project.GetService<GraphicsProvider>()` (`Siemens.Engineering.Hmi.Globalization.GraphicsProvider`).
 
 ---
 

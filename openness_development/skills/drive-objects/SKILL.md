@@ -262,12 +262,14 @@ To get `TiaPortal` from a `ProjectBase`, walk up the parent chain:
 
 ---
 
-### 8. Refresh the `DriveObject` after each successful parameter write
+### 8. Refresh the `DriveObject` after structural writes (or on stale proxy errors)
 
-The `DriveObject` reference becomes stale after a write. Re-fetch from the container after every successful write.
+Ordinary scalar parameter writes keep the `DriveObject` / `DriveParameter` proxy valid, and re-fetching `DriveObjectContainer` after every single write adds ~10 ms/call IPC overhead (see [`parameters`](../parameters/SKILL.md)). However, there is **no exhaustive Openness list** of structural parameters that rebuild or invalidate the `DriveObject` or its parameter set (examples include commissioning, activation, motor-calculation, telegram, and reset parameters such as `p10`, `p105`, `p340`, `p922`, `p970`).
+
+Re-fetch `DriveObject` from the container after structural/mode/telegram/reset writes, and re-fetch as a fallback if a cached proxy throws a stale/disposed error on subsequent access (or re-fetch per write in small batches where the extra ~10 ms/write does not matter):
 
 ```csharp
-// After a successful write:
+// After a structural write (or on stale-proxy recovery):
 driveObject = doDeviceItem
     .GetService<DriveObjectContainer>()
     .DriveObjects.SingleOrDefault();
@@ -348,7 +350,7 @@ Entry values follow the same boxed-CLR-type assignment rule as `DriveParameter.V
 
 ### 13. Read-only parameters (`r`-prefix) are in `DriveObject.ReadParameters`, not `Parameters`
 
-`r`-parameters (diagnostic/actual-value parameters) live in `DriveObject.ReadParameters`. `Parameters.Find("r21")` returns `null`. To distinguish "parameter not found" from "parameter exists but is read-only":
+`r`-parameters (diagnostic/actual-value parameters) and read-only `p`-parameters live in `DriveObject.ReadParameters`. `Parameters.Find("r21")` returns `null`. To distinguish "parameter not found" from "parameter exists but is read-only" (see [`parameters`](../parameters/SKILL.md) for the full `Parameters` vs. `ReadParameters` comparison and lookup performance guidance):
 
 ```csharp
 if (driveObject.Parameters.Find(paramName) is null)
@@ -368,7 +370,7 @@ if (driveObject.Parameters.Find(paramName) is null)
 |---|---|---|
 | `driveParameter.Value = "3.14"` | Type mismatch — `Value` requires boxed CLR type | Read `.Value.GetType()`, convert string, assign boxed value (Rule 6) |
 | Setting `SafetyTelegram` before `MainTelegram` | API error / silently ignored | Sort by fixed telegram order before processing (Rule 4) |
-| Reusing `DriveObject` reference after write | Reference goes stale | Re-fetch via `GetService<DriveObjectContainer>().DriveObjects.SingleOrDefault()` (Rule 8) |
+| Reusing `DriveObject` reference after a structural write | Reference can go stale when the drive parameter set is rebuilt | Re-fetch via `GetService<DriveObjectContainer>().DriveObjects.SingleOrDefault()` after structural writes or on stale-proxy errors (Rule 8) |
 | `driveObject.Parameters.Find("r21")` | r-parameters live in `ReadParameters` | Use `driveObject.ReadParameters.Find(name)` (Rule 13) |
 | `driveObject.Parameters.Find("p840.1")` | Bit params not in top-level `Find` | `Parameters.Find("p840").Bits.Find("p840.1")` (Rule 10) |
 | Setting p305/p311 via `DriveParameter.Value` | DFI parameters require `HardwareProjection` | `hp.GetCurrentMotorConfiguration(0)` → mutate → `hp.ProjectMotorConfiguration(config, 0)` (Rule 12) |

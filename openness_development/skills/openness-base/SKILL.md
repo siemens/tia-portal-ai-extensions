@@ -137,13 +137,15 @@ Do this check once per new type/domain the first time you touch it, and record t
 
 ## Versioning and Compatibility
 
-### Long-Term API Compatibility (LTS)
+### Long-Term API Compatibility (LTS) and Directionality
 
-A TIA Portal version supports its matching Openness API version **plus three LTS (Long-Term Support) APIs** from previous versions. LTS APIs guarantee 100% binary, behavior, and source compatibility across TIA Portal versions, so an app built against an LTS API keeps working unmodified as TIA Portal is upgraded.
+A TIA Portal version supports its matching Openness API version **plus three LTS (Long-Term Support) APIs** from previous versions. Each TIA Portal installation ships its own `PublicAPI\<Current>` folder alongside shims for those earlier compatible API versions, each compiled with that earlier version's exact strong-named `AssemblyVersion`.
 
-**Key points:**
-- Pin an explicit API version for stable, long-lived integrations rather than always targeting the newest.
-- There was a one-time restart of the LTS chain in V21 due to new security requirements; V21 onwards resumes the normal rolling LTS model.
+**General rules:**
+- **Compatibility is strictly one-way (older compiled API → newer TIA Portal):** An application compiled against an older API version runs unmodified on that TIA Portal version and newer compatible versions in the same LTS chain (the resolver binds the matching `AssemblyVersion` shim from the target TIA Portal's `PublicAPI` folder).
+- **Newer compiled API → older TIA Portal does not work:** An older TIA Portal installation does not ship the newer `AssemblyVersion` (nor newer API surface), so .NET Framework strong-name binding cannot load an older assembly to satisfy a newer reference.
+- **Target the oldest API version you need:** Pin the oldest API version in the active LTS chain that provides the required APIs rather than always targeting the newest release, to maximize the range of TIA Portal versions your application supports.
+- **One-time hard break between V20 and V21:** V21 restarted the LTS chain for new security requirements, replaced the monolithic `Siemens.Engineering.dll` with modular per-package assemblies, and dropped `PublicAPI\V20`. Neither direction works across the V20 ↔ V21 boundary; V21 onwards resumes the normal rolling LTS model.
 
 ### Modular Assemblies Since V21
 
