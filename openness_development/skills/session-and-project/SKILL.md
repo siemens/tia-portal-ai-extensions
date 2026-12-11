@@ -281,6 +281,8 @@ Project = TiaPortalInstance.Projects.Retrieve(sourcePath, targetDir);
 - `ProjectCollection.Retrieve(FileInfo, DirectoryInfo)` — extracts and loads the archived project
 - `Project` — the loaded project instance
 
+**Path-length limit:** `Retrieve` / `RetrieveWithUpgrade` creates `<targetDir>\<projectName>` and fails if the resulting project folder path exceeds TIA Portal's **143-character** limit. Use a short temporary root directory when `<targetDir>\<projectName>` would exceed 143 characters, and avoid double-nesting `<projectName>\<projectName>`.
+
 ---
 
 ### Save Project
